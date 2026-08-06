@@ -1,0 +1,94 @@
+# CoolBot Pro for Home Assistant
+
+Brings a [CoolBot Pro](https://www.storeitcold.com/) walk-in cooler controller into
+Home Assistant. Enter your CoolBot app credentials and each cooler on the account
+appears as a device with temperature, set point, and signal sensors.
+
+**Read-only.** This integration cannot change your set point or any other
+setting. There is no code path that writes to a device.
+
+## Entities
+
+One device per CoolBot, each with:
+
+| Entity | Notes |
+| --- | --- |
+| Room temperature | full precision, e.g. `57.2 °F` where the app shows `57` |
+| Fin temperature | evaporator fin probe |
+| Set point | the configured target |
+| WiFi signal | dBm; diagnostic, disabled by default |
+| Hardware status | the CoolBot's own health string, normally `OK` |
+
+Temperatures are reported in Fahrenheit, which is what the hardware sends. Home
+Assistant converts to your preferred unit automatically — the F/C toggle in the
+CoolBot app is a local display setting and has no effect here.
+
+## Installation
+
+### HACS
+
+1. HACS → Integrations → ⋮ → **Custom repositories**
+2. Add `https://github.com/strulock/ha-coolbot` as an **Integration**
+3. Install **CoolBot Pro**, then restart Home Assistant
+4. Settings → Devices & Services → **Add Integration** → CoolBot Pro
+
+### Manual
+
+Copy `custom_components/coolbot` into your Home Assistant `config/custom_components/`
+directory and restart.
+
+## How it works
+
+The CoolBot app is an Ionic front end over Blynk. There is no documented REST
+API; the app opens a WebSocket and exchanges binary Blynk frames. This
+integration speaks that protocol directly, holding one connection open per
+account and receiving temperature pushes every 12–15 seconds. It does not poll
+the service.
+
+Because the protocol is undocumented, it can change without warning. The
+integration fails loudly rather than reporting wrong numbers if that happens.
+
+## Two behaviours worth knowing
+
+**Entities go unavailable when readings go stale.** If a CoolBot loses WiFi, the
+cloud keeps serving its last known temperature, so a stale value looks current.
+Rather than charting a temperature that has quietly stopped moving, sensors mark
+themselves unavailable after two minutes without a push. Set point is exempt,
+since a configured target stays meaningful while the cooler is offline.
+
+**Availability follows live data, not the account's status flag.** The account
+profile reports a device status, but it is a snapshot taken at login, and a
+CoolBot that reconnects every few minutes gets caught mid-cycle. During
+development a run reported `OFFLINE` while simultaneously receiving pushes 0.0
+seconds old. Trusting that flag would flap entities for no reason, so a device
+actively sending data counts as online.
+
+## Multiple coolers
+
+An account can hold several CoolBots and they all appear as separate devices.
+
+One caveat worth documenting: the cloud keeps **stale readings for unused device
+slots**, and they look entirely plausible. On the account this was developed
+against, an unused slot served a frozen `82.742 °F` for over an hour, and later
+two unused slots both reported `56.570 °F` — a believable cooler temperature for
+hardware that did not exist. Deleting the test devices did not clear the streams.
+
+So devices are enumerated from the account profile, never from observed data
+streams, and a cooler that has never connected gets no entities at all. Devices
+are identified by MAC address, so renaming a CoolBot in the app does not orphan
+its history.
+
+## Troubleshooting
+
+Download diagnostics from the device page — it includes each cooler's data age,
+whether readings are considered fresh, and the last disconnect time, with
+credentials and identifiers redacted.
+
+If sensors sit unavailable, check the WiFi signal. Below about −80 dBm expect
+dropouts; the CoolBot app warns below 15% on its own scale.
+
+## Status
+
+Early. Verified against a single-CoolBot account with real hardware, plus
+synthetic multi-device fixtures. Not yet tested against two physically connected
+coolers.

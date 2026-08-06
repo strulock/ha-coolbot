@@ -1,0 +1,38 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Sign in with your CoolBot Pro account, the same credentials you use in the CoolBot app.",
+        "data": {
+          "email": "Email",
+          "password": "Password"
+        }
+      },
+      "reauth_confirm": {
+        "description": "The stored password for {email} no longer works. Enter the current one.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach the CoolBot service. Check your internet connection and try again.",
+      "invalid_auth": "That email and password were rejected.",
+      "no_devices": "Signed in successfully, but this account has no CoolBot that has ever connected.",
+      "unknown": "Something unexpected went wrong. Check the Home Assistant log for details."
+    },
+    "abort": {
+      "already_configured": "This CoolBot account is already set up.",
+      "reauth_successful": "CoolBot Pro reconnected successfully."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "room_temperature": { "name": "Room temperature" },
+      "fin_temperature": { "name": "Fin temperature" },
+      "set_point": { "name": "Set point" },
+      "wifi_signal": { "name": "WiFi signal" },
+      "hardware_status": { "name": "Hardware status" }
+    }
+  }
+}

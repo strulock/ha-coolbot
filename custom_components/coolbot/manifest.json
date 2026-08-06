@@ -1,0 +1,12 @@
+{
+  "domain": "coolbot",
+  "name": "CoolBot Pro",
+  "codeowners": ["@strulock"],
+  "config_flow": true,
+  "documentation": "https://github.com/strulock/ha-coolbot",
+  "integration_type": "hub",
+  "iot_class": "cloud_push",
+  "issue_tracker": "https://github.com/strulock/ha-coolbot/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
