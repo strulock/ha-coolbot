@@ -89,6 +89,19 @@ dropouts; the CoolBot app warns below 15% on its own scale.
 
 ## Status
 
-Early. Verified against a single-CoolBot account with real hardware, plus
-synthetic multi-device fixtures. Not yet tested against two physically connected
-coolers.
+Working. Running continuously in Home Assistant against a single CoolBot Pro,
+logging without intervention, on top of `hassfest`, HACS, and unit-test
+validation in CI.
+
+Known limits:
+
+- **Multiple coolers are covered by fixtures, not hardware.** Enumeration was
+  exercised against real accounts with extra devices added and removed, but never
+  against two physically connected CoolBots. If you run more than one, reports are
+  welcome.
+- **The config flow has no automated test.** It is verified by use rather than by
+  `pytest-homeassistant-custom-component`, which is what Home Assistant core would
+  require.
+- **The protocol is undocumented and could change without notice.** CI runs weekly
+  so a Home Assistant release that breaks this surfaces here first, but a change on
+  the vendor's side would not.
