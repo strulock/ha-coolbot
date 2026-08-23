@@ -35,4 +35,6 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install homeassistant
+      # Install exactly what the manifest declares, so a bad pin fails here.
+      - run: python -c "import json; print('\n'.join(json.load(open('custom_components/coolbot/manifest.json'))['requirements']))" | xargs pip install
       - run: python -m unittest tests.test_integration -v

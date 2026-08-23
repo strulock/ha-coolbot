@@ -12,7 +12,7 @@ from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import DOMAIN
-from .pycoolbot import CoolbotAuthError, CoolbotClient, CoolbotError
+from pycoolbot import CoolbotAuthError, CoolbotClient, CoolbotError
 
 _LOGGER = logging.getLogger(__name__)
 

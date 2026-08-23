@@ -36,9 +36,10 @@ class TestManifest(unittest.TestCase):
     def test_config_flow_enabled(self) -> None:
         self.assertTrue(self.manifest["config_flow"])
 
-    def test_no_external_requirements(self) -> None:
-        """The protocol library is vendored, so nothing is fetched from PyPI."""
-        self.assertEqual(self.manifest["requirements"], [])
+    def test_protocol_library_is_pinned(self) -> None:
+        """The protocol library lives on PyPI and must be pinned to an exact version."""
+        (requirement,) = self.manifest["requirements"]
+        self.assertRegex(requirement, r"^pycoolbot==\d+\.\d+\.\d+$")
 
 
 class TestTranslations(unittest.TestCase):
@@ -120,7 +121,7 @@ class TestSensors(unittest.TestCase):
                 self.assertFalse(next(d for d in SENSORS if d.key == key).is_setting)
 
     def test_value_functions_tolerate_missing_readings(self) -> None:
-        from custom_components.coolbot.pycoolbot import CoolbotDevice
+        from pycoolbot import CoolbotDevice
         from custom_components.coolbot.sensor import SENSORS
 
         empty = CoolbotDevice(
@@ -163,7 +164,7 @@ class TestReadOnly(unittest.TestCase):
         """
         import re
 
-        from custom_components.coolbot.pycoolbot import client
+        from pycoolbot import client
 
         source = Path(client.__file__).read_text(encoding="utf-8")
         sent = set(re.findall(r"await self\._(?:send|request)\(\s*(CMD_\w+)", source))
@@ -176,7 +177,7 @@ class TestReadOnly(unittest.TestCase):
 
 class TestFreshness(unittest.TestCase):
     def _device(self, **kwargs):
-        from custom_components.coolbot.pycoolbot import CoolbotDevice
+        from pycoolbot import CoolbotDevice
 
         base = {
             "dash_id": 1,

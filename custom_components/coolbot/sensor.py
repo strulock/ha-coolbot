@@ -28,7 +28,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, MANUFACTURER
 from .coordinator import CoolbotCoordinator, device_is_fresh
-from .pycoolbot import CoolbotDevice
+from pycoolbot import CoolbotDevice
 
 
 @dataclass(frozen=True, kw_only=True)
