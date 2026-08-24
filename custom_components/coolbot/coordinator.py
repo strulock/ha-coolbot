@@ -15,6 +15,8 @@ from pycoolbot import CoolbotAuthError, CoolbotClient, CoolbotDevice, CoolbotErr
 
 _LOGGER = logging.getLogger(__name__)
 
+type CoolbotConfigEntry = ConfigEntry[CoolbotCoordinator]
+
 
 class CoolbotCoordinator(DataUpdateCoordinator[dict[str, CoolbotDevice]]):
     """Maintains one socket to the CoolBot cloud for a config entry.
@@ -27,7 +29,7 @@ class CoolbotCoordinator(DataUpdateCoordinator[dict[str, CoolbotDevice]]):
     and returns every few minutes, and the socket does not always survive that.
     """
 
-    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+    def __init__(self, hass: HomeAssistant, entry: CoolbotConfigEntry) -> None:
         super().__init__(
             hass,
             _LOGGER,
@@ -53,9 +55,17 @@ class CoolbotCoordinator(DataUpdateCoordinator[dict[str, CoolbotDevice]]):
             await client.async_connect()
         except CoolbotAuthError as err:
             # Prompts the user to re-enter credentials rather than retrying forever.
-            raise ConfigEntryAuthFailed(str(err)) from err
+            raise ConfigEntryAuthFailed(
+                translation_domain=DOMAIN,
+                translation_key="auth_failed",
+                translation_placeholders={"error": str(err)},
+            ) from err
         except CoolbotError as err:
-            raise UpdateFailed(f"could not connect: {err}") from err
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="connection_error",
+                translation_placeholders={"error": str(err)},
+            ) from err
 
         self._client = client
 
@@ -72,14 +82,24 @@ class CoolbotCoordinator(DataUpdateCoordinator[dict[str, CoolbotDevice]]):
             devices = await self._client.async_get_devices(wait_for_live=False)
             await self._client.async_ping()
         except CoolbotAuthError as err:
-            raise ConfigEntryAuthFailed(str(err)) from err
+            raise ConfigEntryAuthFailed(
+                translation_domain=DOMAIN,
+                translation_key="auth_failed",
+                translation_placeholders={"error": str(err)},
+            ) from err
         except CoolbotError as err:
             # Drop the socket so the next refresh reconnects from scratch.
             await self._async_shutdown_client()
-            raise UpdateFailed(str(err)) from err
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="connection_error",
+                translation_placeholders={"error": str(err)},
+            ) from err
 
         if not devices:
-            raise UpdateFailed("the account reported no devices")
+            raise UpdateFailed(
+                translation_domain=DOMAIN, translation_key="no_devices"
+            )
 
         return {device.unique_id: device for device in devices}
 

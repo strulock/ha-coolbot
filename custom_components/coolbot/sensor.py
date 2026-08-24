@@ -15,7 +15,6 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     EntityCategory,
     SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
@@ -27,8 +26,12 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, MANUFACTURER
-from .coordinator import CoolbotCoordinator, device_is_fresh
+from .coordinator import CoolbotConfigEntry, CoolbotCoordinator, device_is_fresh
 from pycoolbot import CoolbotDevice
+
+# Everything is served from the coordinator's already-received state, so there is
+# no I/O to throttle.
+PARALLEL_UPDATES = 0
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -94,21 +97,38 @@ SENSORS: tuple[CoolbotSensorDescription, ...] = (
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: CoolbotConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Create one set of sensors per real CoolBot on the account."""
-    coordinator: CoolbotCoordinator = hass.data[DOMAIN][entry.entry_id]
+    """Create one set of sensors per real CoolBot on the account.
 
-    async_add_entities(
-        CoolbotSensor(coordinator, device.unique_id, description)
-        for device in coordinator.data.values()
-        # Empty device slots are skipped entirely. The cloud serves stale pin
-        # values for unused slots, so creating entities for them would publish a
-        # believable temperature for hardware that does not exist.
-        if device.is_provisioned
-        for description in SENSORS
-    )
+    Also watches every refresh for coolers added to the account later, so a new
+    CoolBot appears without a reload.
+    """
+    coordinator = entry.runtime_data
+    known: set[str] = set()
+
+    @callback
+    def _add_new_devices() -> None:
+        new = [
+            device
+            for unique_id, device in coordinator.data.items()
+            # Empty device slots are skipped entirely. The cloud serves stale pin
+            # values for unused slots, so creating entities for them would publish
+            # a believable temperature for hardware that does not exist.
+            if device.is_provisioned and unique_id not in known
+        ]
+        if not new:
+            return
+        known.update(device.unique_id for device in new)
+        async_add_entities(
+            CoolbotSensor(coordinator, device, description)
+            for device in new
+            for description in SENSORS
+        )
+
+    _add_new_devices()
+    entry.async_on_unload(coordinator.async_add_listener(_add_new_devices))
 
 
 class CoolbotSensor(CoordinatorEntity[CoolbotCoordinator], SensorEntity):
@@ -121,17 +141,16 @@ class CoolbotSensor(CoordinatorEntity[CoolbotCoordinator], SensorEntity):
     def __init__(
         self,
         coordinator: CoolbotCoordinator,
-        device_id: str,
+        device: CoolbotDevice,
         description: CoolbotSensorDescription,
     ) -> None:
         super().__init__(coordinator)
         self.entity_description = description
-        self._device_id = device_id
-        self._attr_unique_id = f"{device_id}_{description.key}"
+        self._device_id = device.unique_id
+        self._attr_unique_id = f"{device.unique_id}_{description.key}"
 
-        device = self._device
         self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, device_id)},
+            identifiers={(DOMAIN, device.unique_id)},
             manufacturer=MANUFACTURER,
             name=device.name,
             model=f"CoolBot Pro {device.coolbot_hardware}"
@@ -168,8 +187,3 @@ class CoolbotSensor(CoordinatorEntity[CoolbotCoordinator], SensorEntity):
         if device is None:
             return None
         return self.entity_description.value_fn(device)
-
-    @callback
-    def _handle_coordinator_update(self) -> None:
-        # Keep the device registry in step if the CoolBot is renamed in the app.
-        super()._handle_coordinator_update()

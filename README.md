@@ -37,6 +37,58 @@ CoolBot app is a local display setting and has no effect here.
 Copy `custom_components/coolbot` into your Home Assistant `config/custom_components/`
 directory and restart.
 
+### Setup
+
+The integration asks for two things:
+
+| Field | Description |
+| --- | --- |
+| **Email** | The email address of your CoolBot Pro account — the same one you use in the CoolBot app. |
+| **Password** | The password for that account. |
+
+Credentials are verified against the CoolBot service before the entry is
+created. To change them later, use **Reconfigure** on the integration entry; if
+the password stops working, Home Assistant will prompt for it automatically.
+
+## Removal
+
+1. Settings → Devices & Services → **CoolBot Pro** → ⋮ → **Delete**, which
+   closes the connection and removes all entities.
+2. If installed through HACS: HACS → **CoolBot Pro** → ⋮ → **Remove**, then
+   restart Home Assistant. For a manual install, delete
+   `config/custom_components/coolbot` instead and restart.
+
+Nothing is left behind: the integration stores only the config entry it just
+deleted, and nothing on the CoolBot account is ever modified.
+
+If a cooler is removed from your CoolBot account, its device can be deleted
+from the device page in Home Assistant once it stops being reported.
+
+## Example automation
+
+Alert when the cooler drifts too warm — useful because the CoolBot app only
+notifies while it has a connection to the box:
+
+```yaml
+automation:
+  - alias: "Walk-in cooler too warm"
+    trigger:
+      - platform: numeric_state
+        entity_id: sensor.walk_in_cooler_room_temperature
+        above: 45
+        for: "00:15:00"
+    action:
+      - service: notify.mobile_app_your_phone
+        data:
+          message: >
+            The walk-in cooler has been above 45°F for 15 minutes
+            ({{ states('sensor.walk_in_cooler_room_temperature') }}°F).
+```
+
+A second one worth having: alert on `sensor.walk_in_cooler_room_temperature`
+becoming `unavailable` for more than a few minutes, which is how a dead WiFi
+link or unplugged CoolBot shows up.
+
 ## How it works
 
 The CoolBot app is an Ionic front end over Blynk. There is no documented REST

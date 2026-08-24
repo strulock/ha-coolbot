@@ -1,0 +1,102 @@
+rules:
+  # Bronze
+  action-setup:
+    status: exempt
+    comment: Read-only integration; no service actions are registered.
+  appropriate-polling:
+    status: done
+    comment: >-
+      The cloud pushes over an open socket; the 10s interval only republishes
+      already-received state to entities and doubles as the keepalive.
+  brands: done
+  common-modules: done
+  config-flow: done
+  config-flow-test-coverage: done
+  dependency-transparency:
+    status: done
+    comment: pycoolbot is built and published to PyPI from GitHub Actions via trusted publishing.
+  docs-actions:
+    status: exempt
+    comment: No service actions.
+  docs-triggers:
+    status: exempt
+    comment: No triggers.
+  docs-conditions:
+    status: exempt
+    comment: No conditions.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  entity-event-setup:
+    status: exempt
+    comment: Entities subscribe to nothing beyond the coordinator.
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data: done
+  test-before-configure: done
+  test-before-setup: done
+  unique-config-entry: done
+
+  # Silver
+  action-exceptions:
+    status: exempt
+    comment: No service actions.
+  config-entry-unloading: done
+  docs-configuration-parameters:
+    status: exempt
+    comment: No options flow; there is nothing to configure after setup.
+  docs-installation-parameters: done
+  entity-unavailable:
+    status: done
+    comment: >-
+      Measurements go unavailable when the device stops pushing, because the
+      cloud keeps serving the last known values; settings stay readable.
+  integration-owner: done
+  log-when-unavailable:
+    status: done
+    comment: Provided by DataUpdateCoordinator.
+  parallel-updates: done
+  reauthentication-flow: done
+  test-coverage: done
+
+  # Gold
+  devices: done
+  diagnostics: done
+  discovery-update-info:
+    status: exempt
+    comment: Cloud service; there is no network information to update.
+  discovery:
+    status: exempt
+    comment: Cloud service tied to an account; nothing is discoverable locally.
+  docs-data-update: done
+  docs-examples: done
+  docs-known-limitations: done
+  docs-supported-devices: done
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
+  dynamic-devices: done
+  entity-category: done
+  entity-device-class: done
+  entity-disabled-by-default:
+    status: done
+    comment: WiFi signal strength is disabled by default.
+  entity-translations: done
+  exception-translations: done
+  icon-translations: done
+  reconfiguration-flow: done
+  repair-issues:
+    status: exempt
+    comment: >-
+      The only user-fixable failure is bad credentials, which raises a reauth
+      flow; there is nothing else a repair issue could ask the user to do.
+  stale-devices:
+    status: done
+    comment: >-
+      Enumeration is profile-driven, so a removed cooler stops being reported;
+      async_remove_config_entry_device lets the user delete it.
+
+  # Platinum
+  async-dependency: done
+  inject-websession: done
+  strict-typing: done

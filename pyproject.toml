@@ -1,0 +1,20 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+pythonpath = ["."]
+
+[tool.coverage.run]
+source = ["custom_components/coolbot"]
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = ["custom_components/coolbot"]
+
+[[tool.mypy.overrides]]
+module = ["voluptuous.*"]
+ignore_missing_imports = true

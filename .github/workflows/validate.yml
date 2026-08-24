@@ -34,7 +34,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
-      - run: pip install homeassistant
+      - run: pip install -r requirements_test.txt
       # Install exactly what the manifest declares, so a bad pin fails here.
       - run: python -c "import json; print('\n'.join(json.load(open('custom_components/coolbot/manifest.json'))['requirements']))" | xargs pip install
-      - run: python -m unittest tests.test_integration -v
+      - run: pytest -v --cov --cov-report=term
+      - run: mypy
