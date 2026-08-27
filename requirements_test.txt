@@ -1,3 +1,3 @@
 pytest-homeassistant-custom-component
-pycoolbot==0.1.0
+pycoolbot==0.1.1
 mypy
