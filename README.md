@@ -25,17 +25,21 @@ CoolBot app is a local display setting and has no effect here.
 
 ## Installation
 
-### HACS
+### Marketplace
 
-1. HACS → Integrations → ⋮ → **Custom repositories**
-2. Add `https://github.com/strulock/ha-coolbot` as an **Integration**
-3. Install **CoolBot Pro**, then restart Home Assistant
-4. Settings → Devices & Services → **Add Integration** → CoolBot Pro
+CoolBot Pro is in the Home Assistant Marketplace (Home Assistant 2026.11 or
+later). Install **CoolBot Pro** from the Marketplace, then add it — no restart
+is needed:
 
+[![Add integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=coolbot)
+
+<!-- ha-marketplace:exclude-start -->
 ### Manual
 
 Copy `custom_components/coolbot` into your Home Assistant `config/custom_components/`
-directory and restart.
+directory, restart, then Settings → Devices & Services → **Add Integration** →
+CoolBot Pro.
+<!-- ha-marketplace:exclude-end -->
 
 ### Setup
 
@@ -54,8 +58,8 @@ the password stops working, Home Assistant will prompt for it automatically.
 
 1. Settings → Devices & Services → **CoolBot Pro** → ⋮ → **Delete**, which
    closes the connection and removes all entities.
-2. If installed through HACS: HACS → **CoolBot Pro** → ⋮ → **Remove**, then
-   restart Home Assistant. For a manual install, delete
+2. Uninstall **CoolBot Pro** from the Marketplace; Home Assistant raises a
+   repair with a restart button to finish. For a manual install, delete
    `config/custom_components/coolbot` instead and restart.
 
 Nothing is left behind: the integration stores only the config entry it just

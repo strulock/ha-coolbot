@@ -44,13 +44,13 @@ class TestManifest(unittest.TestCase):
 
 class TestTranslations(unittest.TestCase):
     def setUp(self) -> None:
-        self.strings = json.loads((COMPONENT / "strings.json").read_text(encoding="utf-8"))
-        self.en = json.loads(
+        # Custom integrations ship finished translations; there is no strings.json.
+        self.strings = json.loads(
             (COMPONENT / "translations" / "en.json").read_text(encoding="utf-8")
         )
 
-    def test_en_matches_strings(self) -> None:
-        self.assertEqual(self.strings, self.en)
+    def test_no_strings_json(self) -> None:
+        self.assertFalse((COMPONENT / "strings.json").exists())
 
     def test_every_sensor_has_a_name(self) -> None:
         from custom_components.coolbot.sensor import SENSORS
