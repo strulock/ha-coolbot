@@ -16,7 +16,7 @@ from pytest_homeassistant_custom_component.common import (
 
 from custom_components.coolbot.const import MAINTENANCE_INTERVAL
 
-from . import setup_integration
+from . import push, setup_integration
 from .conftest import make_device
 
 
@@ -164,3 +164,119 @@ async def test_a_cooler_added_later_appears_without_a_reload(
     state = hass.states.get("sensor.cellar_room_temperature")
     assert state is not None
     assert state.state == "38.5"
+
+
+LAST_READING = "sensor.walk_in_cooler_last_reading"
+
+
+async def _setup_with_last_reading(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    entry: MockConfigEntry,
+) -> None:
+    """Set up with the last reading sensor enabled; it is off by default."""
+    entry.add_to_hass(hass)
+    entity_registry.async_get_or_create(
+        "sensor",
+        "coolbot",
+        "coolbot_aabbccddeeff_last_reading",
+        suggested_object_id="walk_in_cooler_last_reading",
+        config_entry=entry,
+    )
+    hass.config.units = US_CUSTOMARY_SYSTEM
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_last_reading_is_disabled_by_default(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    mock_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    await _setup(hass, mock_config_entry)
+
+    assert hass.states.get(LAST_READING) is None
+    entity_id = entity_registry.async_get_entity_id(
+        "sensor", "coolbot", "coolbot_aabbccddeeff_last_reading"
+    )
+    assert entity_id is not None
+    assert (
+        entity_registry.async_get(entity_id).disabled_by
+        is er.RegistryEntryDisabler.INTEGRATION
+    )
+
+
+async def test_last_reading_stays_available_when_the_cooler_goes_quiet(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    mock_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """It is most useful exactly when the readings stop."""
+    pushed_at = dt_util.utcnow().replace(microsecond=0)
+    mock_client.async_get_devices.return_value = [make_device(last_data_at=pushed_at)]
+    await _setup_with_last_reading(hass, entity_registry, mock_config_entry)
+    assert hass.states.get(LAST_READING).state == pushed_at.isoformat()
+
+    stale = pushed_at - timedelta(minutes=10)
+    mock_client.async_get_devices.return_value = [make_device(last_data_at=stale)]
+    await _tick(hass)
+
+    assert (
+        hass.states.get("sensor.walk_in_cooler_room_temperature").state == "unavailable"
+    )
+    assert hass.states.get(LAST_READING).state == stale.isoformat()
+
+
+async def test_last_reading_survives_a_reconnect(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    mock_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """A new socket has no timestamps of its own until the cooler pushes."""
+    pushed_at = dt_util.utcnow().replace(microsecond=0)
+    mock_client.async_get_devices.return_value = [make_device(last_data_at=pushed_at)]
+    await _setup_with_last_reading(hass, entity_registry, mock_config_entry)
+
+    mock_client.connected = False
+    mock_client.async_get_devices.return_value = [make_device(last_data_at=None)]
+    await _tick(hass)
+    assert mock_client.async_connect.await_count == 2
+    assert hass.states.get(LAST_READING).state == pushed_at.isoformat()
+
+    later = pushed_at + timedelta(seconds=15)
+    mock_client.async_get_devices.return_value = [make_device(last_data_at=later)]
+    await push(hass, mock_client)
+    assert hass.states.get(LAST_READING).state == later.isoformat()
+
+
+async def test_last_reading_is_unknown_before_the_first_push(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    mock_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """The snapshot replayed on connect carries no time of its own."""
+    mock_client.async_get_devices.return_value = [make_device(last_data_at=None)]
+    await _setup_with_last_reading(hass, entity_registry, mock_config_entry)
+
+    assert hass.states.get(LAST_READING).state == "unknown"
+
+
+async def test_a_removed_cooler_forgets_its_last_reading(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    mock_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    await _setup_with_last_reading(hass, entity_registry, mock_config_entry)
+
+    mock_client.async_get_devices.return_value = []
+    await _tick(hass)
+
+    assert hass.states.get(LAST_READING).state == "unavailable"
+    assert (
+        mock_config_entry.runtime_data.last_reading_at("coolbot_aabbccddeeff") is None
+    )
