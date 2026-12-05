@@ -36,6 +36,7 @@
     "error": {
       "cannot_connect": "Could not reach the CoolBot service. Check your internet connection and try again.",
       "invalid_auth": "That email and password were rejected.",
+      "protocol_error": "The CoolBot service answered in a way this integration does not understand. The service has probably changed; check for an update to CoolBot Pro.",
       "no_devices": "Signed in successfully, but this account has no CoolBot that has ever connected.",
       "unknown": "Something unexpected went wrong. Check the Home Assistant log for details."
     },
@@ -69,6 +70,15 @@
     },
     "connection_error": {
       "message": "Could not communicate with the CoolBot service: {error}"
+    },
+    "protocol_error": {
+      "message": "The CoolBot service was not understood, so it has probably changed: {error}"
+    }
+  },
+  "issues": {
+    "protocol_changed": {
+      "title": "The CoolBot service has changed",
+      "description": "For the CoolBot account {account}, the service answered in a way this integration does not understand ({error}). The service has probably changed its protocol, so your coolers will stay unavailable until CoolBot Pro is updated. Check for a new release, and report it on the issue tracker if there is none. This message clears itself once the service is understood again."
     }
   }
 }

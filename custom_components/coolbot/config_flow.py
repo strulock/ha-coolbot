@@ -10,7 +10,12 @@ import probatio
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from pycoolbot import CoolbotAuthError, CoolbotClient, CoolbotError
+from pycoolbot import (
+    CoolbotAuthError,
+    CoolbotClient,
+    CoolbotError,
+    CoolbotProtocolError,
+)
 
 from .const import DOMAIN
 
@@ -48,6 +53,10 @@ class CoolbotConfigFlow(ConfigFlow, domain=DOMAIN):
             devices = await client.async_get_devices(wait_for_live=False)
         except CoolbotAuthError:
             return "invalid_auth"
+        except CoolbotProtocolError:
+            # Retrying the form will not help; an update is needed.
+            _LOGGER.error("The CoolBot service was not understood", exc_info=True)
+            return "protocol_error"
         except CoolbotError:
             return "cannot_connect"
         except Exception:  # surface as a generic error, but log it

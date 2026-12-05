@@ -10,18 +10,28 @@ from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, EVENT_HOMEASSISTANT_S
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
-from pycoolbot import CoolbotAuthError, CoolbotClient, CoolbotDevice, CoolbotError
+from pycoolbot import (
+    CoolbotAuthError,
+    CoolbotClient,
+    CoolbotDevice,
+    CoolbotError,
+    CoolbotProtocolError,
+)
 
 from .const import (
     CONNECT_TIMEOUT_SECONDS,
     DOMAIN,
+    ISSUE_PROTOCOL_CHANGED,
     MAINTENANCE_INTERVAL,
     PROFILE_REFRESH_INTERVAL,
+    RELEASES_URL,
     STALE_AFTER_SECONDS,
+    protocol_issue_id,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -148,6 +158,11 @@ class CoolbotCoordinator(DataUpdateCoordinator[dict[str, CoolbotDevice]]):
         self._profile_read_at = self._connected_at = dt_util.utcnow()
         self._client = client
         self._remove_listener = client.add_listener(self._handle_push)
+        # Understood again, whether the service changed back or an update to
+        # this integration caught up with it.
+        ir.async_delete_issue(
+            self.hass, DOMAIN, protocol_issue_id(self.config_entry.entry_id)
+        )
 
     @callback
     def _handle_push(self) -> None:
@@ -358,7 +373,33 @@ class CoolbotCoordinator(DataUpdateCoordinator[dict[str, CoolbotDevice]]):
         )
 
     def _connection_error(self, err: CoolbotError) -> UpdateFailed:
-        """Wrap a failure to reach the service."""
+        """Wrap a failure to reach or understand the service.
+
+        A protocol change also raises a repair issue. The entities going
+        unavailable looks just like an outage, and waiting will not fix this
+        one: the service has changed and the integration needs an update.
+        Setup and maintenance keep retrying, so a change the vendor reverts
+        recovers on its own, and the issue clears on the next connect.
+        """
+        if isinstance(err, CoolbotProtocolError):
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                protocol_issue_id(self.config_entry.entry_id),
+                is_fixable=False,
+                severity=ir.IssueSeverity.ERROR,
+                translation_key=ISSUE_PROTOCOL_CHANGED,
+                translation_placeholders={
+                    "account": self.config_entry.title,
+                    "error": str(err),
+                },
+                learn_more_url=RELEASES_URL,
+            )
+            return UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="protocol_error",
+                translation_placeholders={"error": str(err)},
+            )
         return UpdateFailed(
             translation_domain=DOMAIN,
             translation_key="connection_error",

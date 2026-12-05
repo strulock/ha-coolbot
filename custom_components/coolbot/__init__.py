@@ -8,8 +8,9 @@ from __future__ import annotations
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import issue_registry as ir
 
-from .const import DOMAIN
+from .const import DOMAIN, protocol_issue_id
 from .coordinator import CoolbotConfigEntry, CoolbotCoordinator
 
 PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SENSOR]
@@ -40,6 +41,15 @@ async def async_unload_entry(hass: HomeAssistant, entry: CoolbotConfigEntry) -> 
     if unloaded:
         await entry.runtime_data.async_shutdown()
     return unloaded
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: CoolbotConfigEntry) -> None:
+    """Drop a repair raised for an entry that has been deleted.
+
+    Not done on unload: a failed setup unloads too, and would clear the very
+    repair it had just raised.
+    """
+    ir.async_delete_issue(hass, DOMAIN, protocol_issue_id(entry.entry_id))
 
 
 async def async_remove_config_entry_device(
