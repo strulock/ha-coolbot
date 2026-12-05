@@ -8,7 +8,18 @@ DOMAIN: Final = "coolbot"
 MANUFACTURER: Final = "Store It Cold"
 
 #: Repair issue raised when the service stops understanding this integration.
+#: Used as the translation key; the issue id adds the entry id, see protocol_issue_id.
 ISSUE_PROTOCOL_CHANGED: Final = "protocol_changed"
+
+
+def protocol_issue_id(entry_id: str) -> str:
+    """Return the repair issue id for one config entry.
+
+    One per entry, not per domain: with two accounts configured, a healthy
+    reconnect on one must not clear the repair still true for the other.
+    """
+    return f"{ISSUE_PROTOCOL_CHANGED}_{entry_id}"
+
 
 #: Where a fix for a protocol change would be published.
 RELEASES_URL: Final = "https://github.com/strulock/ha-coolbot/releases"

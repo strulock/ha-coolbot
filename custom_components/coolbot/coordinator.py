@@ -31,6 +31,7 @@ from .const import (
     PROFILE_REFRESH_INTERVAL,
     RELEASES_URL,
     STALE_AFTER_SECONDS,
+    protocol_issue_id,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -159,7 +160,9 @@ class CoolbotCoordinator(DataUpdateCoordinator[dict[str, CoolbotDevice]]):
         self._remove_listener = client.add_listener(self._handle_push)
         # Understood again, whether the service changed back or an update to
         # this integration caught up with it.
-        ir.async_delete_issue(self.hass, DOMAIN, ISSUE_PROTOCOL_CHANGED)
+        ir.async_delete_issue(
+            self.hass, DOMAIN, protocol_issue_id(self.config_entry.entry_id)
+        )
 
     @callback
     def _handle_push(self) -> None:
@@ -382,11 +385,14 @@ class CoolbotCoordinator(DataUpdateCoordinator[dict[str, CoolbotDevice]]):
             ir.async_create_issue(
                 self.hass,
                 DOMAIN,
-                ISSUE_PROTOCOL_CHANGED,
+                protocol_issue_id(self.config_entry.entry_id),
                 is_fixable=False,
                 severity=ir.IssueSeverity.ERROR,
                 translation_key=ISSUE_PROTOCOL_CHANGED,
-                translation_placeholders={"error": str(err)},
+                translation_placeholders={
+                    "account": self.config_entry.title,
+                    "error": str(err),
+                },
                 learn_more_url=RELEASES_URL,
             )
             return UpdateFailed(
