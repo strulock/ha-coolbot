@@ -73,6 +73,13 @@ class CoolbotCoordinator(DataUpdateCoordinator[dict[str, CoolbotDevice]]):
         self._device_details: dict[str, tuple[str, str, str | None, str | None]] = {}
         #: When the account profile was last read, connecting included.
         self._profile_read_at: datetime | None = None
+        #: Whether each cooler's readings were fresh when last examined, so an
+        #: outage and its end are each logged once rather than on every update.
+        self._reporting: dict[str, bool] = {}
+        #: When the current socket was opened. Freshness is per connection, so
+        #: until a new socket has carried a live push a cooler's state is
+        #: unknown rather than stale.
+        self._connected_at: datetime | None = None
 
     @override
     async def _async_setup(self) -> None:
@@ -135,7 +142,7 @@ class CoolbotCoordinator(DataUpdateCoordinator[dict[str, CoolbotDevice]]):
             raise CoolbotError("Unloaded while connecting")
 
         # Connecting reads the profile, so the clock starts here.
-        self._profile_read_at = dt_util.utcnow()
+        self._profile_read_at = self._connected_at = dt_util.utcnow()
         self._client = client
         self._remove_listener = client.add_listener(self._handle_push)
 
@@ -161,6 +168,67 @@ class CoolbotCoordinator(DataUpdateCoordinator[dict[str, CoolbotDevice]]):
         if not self.last_update_success:
             self.logger.info("Fetching %s data recovered", self.name)
         super().async_set_updated_data(data)
+
+    @override
+    @callback
+    def async_update_listeners(self) -> None:
+        """Notify entities, logging any cooler that stopped or resumed reporting.
+
+        Every path that changes what entities show comes through here: pushes,
+        maintenance passes, refreshes, and the staleness re-check while a pass
+        is held up. So this is where a cooler going quiet is first visible.
+        """
+        if self.last_update_success and self.data is not None:
+            self._log_reporting_changes(self.data)
+        super().async_update_listeners()
+
+    def _log_reporting_changes(self, data: dict[str, CoolbotDevice]) -> None:
+        """Log once when a cooler stops reporting and once when it resumes.
+
+        The account-wide connection logs its own failures; this covers the
+        common case it cannot see, a single cooler dropping off WiFi while the
+        socket stays healthy. A cooler that has not reported since startup is
+        not an outage, so nothing is logged until it has been fresh once.
+        """
+        for unique_id in self._reporting.keys() - data.keys():
+            # Removed from the account: nothing more to say about it.
+            del self._reporting[unique_id]
+        for unique_id, device in data.items():
+            if self._awaiting_first_push(device):
+                # A new socket has not carried a live push yet, so its replayed
+                # snapshot says nothing about whether the cooler stopped.
+                continue
+            fresh = device_is_fresh(device)
+            was_fresh = self._reporting.get(unique_id)
+            if was_fresh is None:
+                if fresh:
+                    self._reporting[unique_id] = True
+                continue
+            if fresh == was_fresh:
+                continue
+            self._reporting[unique_id] = fresh
+            if fresh:
+                _LOGGER.info("%s is reporting again", device.name)
+            else:
+                age = device.data_age_seconds
+                _LOGGER.info(
+                    "%s stopped reporting; last reading %s",
+                    device.name,
+                    f"{age:.0f}s ago" if age is not None else "unknown",
+                )
+
+    def _awaiting_first_push(self, device: CoolbotDevice) -> bool:
+        """Whether a cooler's silence is too recent to call an outage.
+
+        Freshness is tracked per connection, so right after a reconnect every
+        cooler looks stale until its first live push. Only once a cooler has
+        stayed silent for the staleness window since the socket opened has it
+        really stopped.
+        """
+        if device.data_age_seconds is not None or self._connected_at is None:
+            return False
+        silent_for = (dt_util.utcnow() - self._connected_at).total_seconds()
+        return silent_for <= STALE_AFTER_SECONDS
 
     @override
     async def _async_update_data(self) -> dict[str, CoolbotDevice]:

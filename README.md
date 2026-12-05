@@ -146,6 +146,11 @@ Download diagnostics from the device page — it includes each cooler's data age
 whether readings are considered fresh, and the last disconnect time, with
 credentials and identifiers redacted.
 
+A cooler that stops reporting while the connection stays up is logged once, as
+`Walk-in cooler stopped reporting; last reading 135s ago`, and again when it is
+`reporting again`, so the Home Assistant log shows when and how long each
+dropout lasted.
+
 If sensors sit unavailable, check the WiFi signal. Below about −80 dBm expect
 dropouts; the CoolBot app warns below 15% on its own scale.
 

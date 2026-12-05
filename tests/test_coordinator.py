@@ -594,6 +594,139 @@ async def test_recovery_after_a_failed_maintenance_pass_is_logged(
     assert caplog.text.count("Fetching coolbot data recovered") == 1
 
 
+async def test_a_cooler_going_quiet_is_logged_once_and_its_return_once(
+    hass: HomeAssistant,
+    mock_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """One cooler dropping off WiFi while the socket stays healthy is logged.
+
+    The connection-level logging cannot see this case, since every pass and
+    push still succeeds; only the cooler's readings stop moving.
+    """
+    assert await setup_integration(hass, mock_config_entry)
+
+    mock_client.async_get_devices.return_value = [
+        make_device(last_data_at=dt_util.utcnow() - timedelta(minutes=10))
+    ]
+    await _tick(hass)
+    await _tick(hass)
+    await push(hass, mock_client)
+    assert caplog.text.count("Walk-in cooler stopped reporting") == 1
+    assert "last reading 600s ago" in caplog.text
+    assert "is reporting again" not in caplog.text
+
+    mock_client.async_get_devices.return_value = [make_device()]
+    await push(hass, mock_client)
+    await _tick(hass)
+    assert caplog.text.count("Walk-in cooler is reporting again") == 1
+    assert caplog.text.count("Walk-in cooler stopped reporting") == 1
+
+
+async def test_a_reconnect_is_not_logged_as_a_cooler_outage(
+    hass: HomeAssistant,
+    mock_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A new socket's replayed snapshot is not the cooler going quiet.
+
+    Freshness is per connection, so right after a reconnect a cooler that
+    never stopped has no live push yet; that must not log an outage, and its
+    first push must not log a recovery.
+    """
+    assert await setup_integration(hass, mock_config_entry)
+
+    mock_client.connected = False  # the socket dropped
+    mock_client.async_get_devices.return_value = [make_device(last_data_at=None)]
+    await _tick(hass)
+    assert mock_client.async_connect.await_count == 2  # reconnected
+
+    mock_client.async_get_devices.return_value = [make_device()]
+    await push(hass, mock_client)
+
+    assert "stopped reporting" not in caplog.text
+    assert "reporting again" not in caplog.text
+
+
+async def test_a_cooler_silent_since_a_reconnect_is_logged_once_it_is_stale(
+    hass: HomeAssistant,
+    mock_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A cooler that never pushes on the new socket did stop, eventually."""
+    assert await setup_integration(hass, mock_config_entry)
+
+    mock_client.connected = False
+    mock_client.async_get_devices.return_value = [make_device(last_data_at=None)]
+    await _tick(hass)
+    mock_client.connected = True  # the new socket stays up
+    assert "stopped reporting" not in caplog.text
+
+    freezer.tick(timedelta(seconds=STALE_AFTER_SECONDS + 1))
+    await _tick(hass)
+    assert (
+        caplog.text.count("Walk-in cooler stopped reporting; last reading unknown") == 1
+    )
+
+
+async def test_a_cooler_that_has_not_reported_since_startup_is_not_an_outage(
+    hass: HomeAssistant,
+    mock_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Waiting for the first live push after connecting is not worth a log."""
+    mock_client.async_get_devices.return_value = [make_device(last_data_at=None)]
+    assert await setup_integration(hass, mock_config_entry)
+    await _tick(hass)
+    assert "stopped reporting" not in caplog.text
+
+    # Its first push is not a recovery either.
+    mock_client.async_get_devices.return_value = [make_device()]
+    await push(hass, mock_client)
+    assert "reporting again" not in caplog.text
+
+
+async def test_a_lost_connection_is_not_logged_as_a_cooler_outage(
+    hass: HomeAssistant,
+    mock_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The coordinator logs a failed connection itself; one log is enough."""
+    assert await setup_integration(hass, mock_config_entry)
+
+    mock_client.async_ping.side_effect = CoolbotError("socket lost")
+    await _tick(hass)
+    assert "Error requesting coolbot data" in caplog.text
+    assert "stopped reporting" not in caplog.text
+
+
+async def test_a_cooler_removed_from_the_account_is_forgotten(
+    hass: HomeAssistant,
+    mock_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A removed cooler is not an outage, and coming back is not a recovery.
+
+    Removed and re-added, it starts over as if newly seen.
+    """
+    assert await setup_integration(hass, mock_config_entry)
+
+    mock_client.async_get_devices.return_value = []
+    await _tick(hass)
+    mock_client.async_get_devices.return_value = [make_device()]
+    await _tick(hass)
+
+    assert "stopped reporting" not in caplog.text
+    assert "reporting again" not in caplog.text
+
+
 async def test_auth_failure_during_maintenance_closes_the_socket(
     hass: HomeAssistant, mock_client: AsyncMock, mock_config_entry: MockConfigEntry
 ) -> None:
