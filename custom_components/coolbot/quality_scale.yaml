@@ -60,7 +60,9 @@ rules:
     comment: >-
       Failures are logged by DataUpdateCoordinator; recovery after a failed
       maintenance pass or push is logged once by the coordinator's
-      async_set_updated_data override.
+      async_set_updated_data override. A single cooler that stops reporting
+      while the connection stays healthy is logged once when it goes quiet
+      and once when it returns.
   parallel-updates: done
   reauthentication-flow: done
   test-coverage: done
