@@ -20,10 +20,19 @@ sys.path.insert(0, str(REPO))
 
 class TestManifest(unittest.TestCase):
     def setUp(self) -> None:
-        self.manifest = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
+        self.manifest = json.loads(
+            (COMPONENT / "manifest.json").read_text(encoding="utf-8")
+        )
 
     def test_required_keys_present(self) -> None:
-        for key in ("domain", "name", "codeowners", "documentation", "iot_class", "version"):
+        for key in (
+            "domain",
+            "name",
+            "codeowners",
+            "documentation",
+            "iot_class",
+            "version",
+        ):
             self.assertIn(key, self.manifest)
 
     def test_domain_matches_folder(self) -> None:
@@ -76,7 +85,12 @@ class TestSensors(unittest.TestCase):
         from custom_components.coolbot.sensor import SENSORS
 
         keys = {d.key for d in SENSORS}
-        for expected in ("room_temperature", "fin_temperature", "set_point", "wifi_signal"):
+        for expected in (
+            "room_temperature",
+            "fin_temperature",
+            "set_point",
+            "wifi_signal",
+        ):
             self.assertIn(expected, keys)
 
     def test_unique_keys(self) -> None:
@@ -95,11 +109,15 @@ class TestSensors(unittest.TestCase):
             if description.key.endswith(("temperature", "set_point")):
                 with self.subTest(sensor=description.key):
                     self.assertEqual(
-                        description.native_unit_of_measurement, UnitOfTemperature.FAHRENHEIT
+                        description.native_unit_of_measurement,
+                        UnitOfTemperature.FAHRENHEIT,
                     )
 
     def test_signal_is_dbm_and_diagnostic(self) -> None:
-        from homeassistant.const import EntityCategory, SIGNAL_STRENGTH_DECIBELS_MILLIWATT
+        from homeassistant.const import (
+            SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
+            EntityCategory,
+        )
 
         from custom_components.coolbot.sensor import SENSORS
 
@@ -122,6 +140,7 @@ class TestSensors(unittest.TestCase):
 
     def test_value_functions_tolerate_missing_readings(self) -> None:
         from pycoolbot import CoolbotDevice
+
         from custom_components.coolbot.sensor import SENSORS
 
         empty = CoolbotDevice(
@@ -171,7 +190,9 @@ class TestReadOnly(unittest.TestCase):
 
         allowed = {"CMD_LOGIN", "CMD_LOAD_PROFILE_GZIPPED", "CMD_APP_SYNC", "CMD_PING"}
         self.assertTrue(sent, "no send call sites found; the check would be vacuous")
-        self.assertEqual(sent - allowed, set(), f"unexpected outbound command(s): {sent - allowed}")
+        self.assertEqual(
+            sent - allowed, set(), f"unexpected outbound command(s): {sent - allowed}"
+        )
         self.assertNotIn("CMD_HARDWARE", sent)
 
 
@@ -225,7 +246,14 @@ class TestImports(unittest.TestCase):
     def test_every_module_imports(self) -> None:
         import importlib
 
-        for name in ("__init__", "config_flow", "const", "coordinator", "diagnostics", "sensor"):
+        for name in (
+            "__init__",
+            "config_flow",
+            "const",
+            "coordinator",
+            "diagnostics",
+            "sensor",
+        ):
             with self.subTest(module=name):
                 importlib.import_module(f"custom_components.coolbot.{name}")
 

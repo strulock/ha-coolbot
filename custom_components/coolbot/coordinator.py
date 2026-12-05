@@ -9,9 +9,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from pycoolbot import CoolbotAuthError, CoolbotClient, CoolbotDevice, CoolbotError
 
 from .const import DOMAIN, STALE_AFTER_SECONDS, UPDATE_INTERVAL
-from pycoolbot import CoolbotAuthError, CoolbotClient, CoolbotDevice, CoolbotError
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -97,9 +97,7 @@ class CoolbotCoordinator(DataUpdateCoordinator[dict[str, CoolbotDevice]]):
             ) from err
 
         if not devices:
-            raise UpdateFailed(
-                translation_domain=DOMAIN, translation_key="no_devices"
-            )
+            raise UpdateFailed(translation_domain=DOMAIN, translation_key="no_devices")
 
         return {device.unique_id: device for device in devices}
 
@@ -111,7 +109,7 @@ class CoolbotCoordinator(DataUpdateCoordinator[dict[str, CoolbotDevice]]):
         if self._client is not None:
             try:
                 await self._client.async_close()
-            except Exception:  # noqa: BLE001 - never block teardown
+            except Exception:  # never block teardown
                 _LOGGER.debug("error while closing the socket", exc_info=True)
             self._client = None
 

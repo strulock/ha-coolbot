@@ -7,13 +7,13 @@ from unittest.mock import AsyncMock
 
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
+from pycoolbot import CoolbotAuthError, CoolbotError
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_fire_time_changed,
 )
 
 from custom_components.coolbot.const import DOMAIN, UPDATE_INTERVAL
-from pycoolbot import CoolbotAuthError, CoolbotError
 
 
 async def _setup(hass: HomeAssistant, entry: MockConfigEntry) -> None:
@@ -23,7 +23,9 @@ async def _setup(hass: HomeAssistant, entry: MockConfigEntry) -> None:
 
 
 async def _tick(hass: HomeAssistant) -> None:
-    async_fire_time_changed(hass, dt_util.utcnow() + UPDATE_INTERVAL + timedelta(seconds=1))
+    async_fire_time_changed(
+        hass, dt_util.utcnow() + UPDATE_INTERVAL + timedelta(seconds=1)
+    )
     await hass.async_block_till_done()
 
 

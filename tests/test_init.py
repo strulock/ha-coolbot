@@ -7,11 +7,11 @@ from unittest.mock import AsyncMock
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
+from pycoolbot import CoolbotAuthError, CoolbotError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.coolbot import async_remove_config_entry_device
 from custom_components.coolbot.const import DOMAIN
-from pycoolbot import CoolbotAuthError, CoolbotError
 
 
 async def _setup(hass: HomeAssistant, entry: MockConfigEntry) -> bool:
@@ -60,7 +60,9 @@ async def test_removing_a_device_the_account_still_reports_is_refused(
     assert await _setup(hass, config_entry)
 
     registry = dr.async_get(hass)
-    device = registry.async_get_device(identifiers={(DOMAIN, "coolbot_aabbccddeeff")})
+    device = registry.async_get_device_by_identifier(
+        (DOMAIN, "coolbot_aabbccddeeff"), config_entry.entry_id
+    )
     assert device is not None
     assert not await async_remove_config_entry_device(hass, config_entry, device)
 

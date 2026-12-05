@@ -28,7 +28,9 @@ async def _setup(hass: HomeAssistant, entry: MockConfigEntry) -> None:
 
 
 async def _tick(hass: HomeAssistant) -> None:
-    async_fire_time_changed(hass, dt_util.utcnow() + UPDATE_INTERVAL + timedelta(seconds=1))
+    async_fire_time_changed(
+        hass, dt_util.utcnow() + UPDATE_INTERVAL + timedelta(seconds=1)
+    )
     await hass.async_block_till_done()
 
 
@@ -81,7 +83,9 @@ async def test_stale_measurements_go_unavailable_but_settings_stay(
     assert hass.states.get("sensor.walk_in_cooler_room_temperature").state == "38.5"
 
     mock_client.async_get_devices.return_value = [
-        make_device(last_data_at=datetime.now(UTC) - timedelta(minutes=10), status="OFFLINE")
+        make_device(
+            last_data_at=datetime.now(UTC) - timedelta(minutes=10), status="OFFLINE"
+        )
     ]
     await _tick(hass)
 
