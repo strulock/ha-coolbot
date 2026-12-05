@@ -8,10 +8,10 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from pycoolbot import CoolbotDevice
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.coolbot.const import DOMAIN
-from pycoolbot import CoolbotDevice
 
 TEST_EMAIL = "user@example.com"
 TEST_PASSWORD = "hunter2"
@@ -22,7 +22,9 @@ def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
     """Allow the custom integration to be loaded by every test."""
 
 
-def make_device(unique_id: str = "coolbot_aabbccddeeff", **overrides: Any) -> CoolbotDevice:
+def make_device(
+    unique_id: str = "coolbot_aabbccddeeff", **overrides: Any
+) -> CoolbotDevice:
     """A realistic provisioned CoolBot, overridable per test."""
     fields: dict[str, Any] = {
         "dash_id": 10,

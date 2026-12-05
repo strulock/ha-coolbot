@@ -16,18 +16,18 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import (
-    EntityCategory,
     SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
+    EntityCategory,
     UnitOfTemperature,
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from pycoolbot import CoolbotDevice
 
 from .const import DOMAIN, MANUFACTURER
 from .coordinator import CoolbotConfigEntry, CoolbotCoordinator, device_is_fresh
-from pycoolbot import CoolbotDevice
 
 # Everything is served from the coordinator's already-received state, so there is
 # no I/O to throttle.
