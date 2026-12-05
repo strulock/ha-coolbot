@@ -217,6 +217,18 @@ class CoolbotCoordinator(DataUpdateCoordinator[dict[str, CoolbotDevice]]):
                     f"{age:.0f}s ago" if age is not None else "unknown",
                 )
 
+    def is_reporting(self, device: CoolbotDevice) -> bool:
+        """Whether a cooler is sending live readings, steady across reconnects.
+
+        device_is_fresh is per connection, so it reads False for every cooler
+        for the moments between a reconnect and each cooler's first push. This
+        keeps the last known answer through that window instead, the same view
+        the outage logging takes, so a reconnect does not flap anything built
+        on it. A cooler not yet seen reporting falls back to its freshness.
+        """
+        known = self._reporting.get(device.unique_id)
+        return device_is_fresh(device) if known is None else known
+
     def _awaiting_first_push(self, device: CoolbotDevice) -> bool:
         """Whether a cooler's silence is too recent to call an outage.
 

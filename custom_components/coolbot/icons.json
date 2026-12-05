@@ -1,11 +1,25 @@
 {
   "entity": {
+    "binary_sensor": {
+      "temperature_alert": {
+        "default": "mdi:thermometer-check",
+        "state": {
+          "on": "mdi:thermometer-alert"
+        }
+      }
+    },
     "sensor": {
       "set_point": {
         "default": "mdi:thermostat"
       },
       "hardware_status": {
         "default": "mdi:pulse"
+      },
+      "high_alert": {
+        "default": "mdi:thermometer-chevron-up"
+      },
+      "low_alert": {
+        "default": "mdi:thermometer-chevron-down"
       }
     }
   }

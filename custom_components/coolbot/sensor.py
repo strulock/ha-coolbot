@@ -20,19 +20,12 @@ from homeassistant.const import (
     EntityCategory,
     UnitOfTemperature,
 )
-from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from pycoolbot import CoolbotDevice
 
-from .const import DOMAIN, MANUFACTURER
-from .coordinator import (
-    CoolbotConfigEntry,
-    CoolbotCoordinator,
-    device_is_fresh,
-    device_model,
-)
+from .coordinator import CoolbotConfigEntry, CoolbotCoordinator, device_is_fresh
+from .entity import CoolbotEntity, async_add_device_entities
 
 # Everything is served from the coordinator's already-received state, so there is
 # no I/O to throttle.
@@ -81,6 +74,26 @@ SENSORS: tuple[CoolbotSensorDescription, ...] = (
         is_setting=True,
         value_fn=lambda device: device.set_point_f,
     ),
+    # The alert thresholds configured in the CoolBot app. They are settings, so
+    # like the set point they stay readable while the cooler is offline.
+    CoolbotSensorDescription(
+        key="high_alert",
+        translation_key="high_alert",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.FAHRENHEIT,
+        suggested_display_precision=0,
+        is_setting=True,
+        value_fn=lambda device: device.notify_high_f,
+    ),
+    CoolbotSensorDescription(
+        key="low_alert",
+        translation_key="low_alert",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.FAHRENHEIT,
+        suggested_display_precision=0,
+        is_setting=True,
+        value_fn=lambda device: device.notify_low_f,
+    ),
     CoolbotSensorDescription(
         key="wifi_signal",
         translation_key="wifi_signal",
@@ -105,41 +118,18 @@ async def async_setup_entry(
     entry: CoolbotConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Create one set of sensors per real CoolBot on the account.
-
-    Also watches every update for coolers that appear later, so one added to the
-    account, or held back until its MAC replays, gets sensors without a reload.
-    """
-    coordinator = entry.runtime_data
-    known: set[str] = set()
-
-    @callback
-    def _add_new_devices() -> None:
-        new = [
-            device
-            for unique_id, device in coordinator.data.items()
-            # Empty device slots are skipped entirely. The cloud serves stale pin
-            # values for unused slots, so creating entities for them would publish
-            # a believable temperature for hardware that does not exist.
-            if device.is_provisioned and unique_id not in known
-        ]
-        if not new:
-            return
-        known.update(device.unique_id for device in new)
-        async_add_entities(
-            CoolbotSensor(coordinator, device, description)
-            for device in new
-            for description in SENSORS
-        )
-
-    _add_new_devices()
-    entry.async_on_unload(coordinator.async_add_listener(_add_new_devices))
+    """Create one set of sensors per real CoolBot on the account."""
+    async_add_device_entities(
+        entry,
+        async_add_entities,
+        lambda coordinator, device: (
+            CoolbotSensor(coordinator, device, description) for description in SENSORS
+        ),
+    )
 
 
-class CoolbotSensor(CoordinatorEntity[CoolbotCoordinator], SensorEntity):
+class CoolbotSensor(CoolbotEntity, SensorEntity):
     """One reading from one CoolBot."""
-
-    _attr_has_entity_name = True
 
     entity_description: CoolbotSensorDescription
 
@@ -149,36 +139,17 @@ class CoolbotSensor(CoordinatorEntity[CoolbotCoordinator], SensorEntity):
         device: CoolbotDevice,
         description: CoolbotSensorDescription,
     ) -> None:
-        super().__init__(coordinator)
+        """Initialize the sensor from a device snapshot."""
+        super().__init__(coordinator, device, description.key)
         self.entity_description = description
-        self._device_id = device.unique_id
-        self._attr_unique_id = f"{device.unique_id}_{description.key}"
-
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, device.unique_id)},
-            manufacturer=MANUFACTURER,
-            name=device.name,
-            model=device_model(device),
-            sw_version=device.jumper_firmware,
-            hw_version=device.jumper_hardware,
-        )
-        if device.mac_address:
-            # Lets Home Assistant tie this to the same box seen by router or DHCP
-            # integrations.
-            self._attr_device_info["connections"] = {
-                (CONNECTION_NETWORK_MAC, device.mac_address)
-            }
-
-    @property
-    def _device(self) -> CoolbotDevice | None:
-        return self.coordinator.data.get(self._device_id)
 
     @property
     def available(self) -> bool:
+        """Whether the reading can be trusted right now."""
         device = self._device
         if not self.coordinator.last_update_success or device is None:
             return False
-        # A set point is configuration: it remains meaningful while the cooler is
+        # A setting is configuration: it remains meaningful while the cooler is
         # offline, whereas a temperature that has stopped updating is misleading.
         if self.entity_description.is_setting:
             return device.is_provisioned
@@ -186,6 +157,7 @@ class CoolbotSensor(CoordinatorEntity[CoolbotCoordinator], SensorEntity):
 
     @property
     def native_value(self) -> float | str | None:
+        """Return the current reading."""
         device = self._device
         if device is None:
             return None

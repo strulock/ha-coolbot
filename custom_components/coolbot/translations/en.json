@@ -47,10 +47,17 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "connected": { "name": "Connected" },
+      "hardware_problem": { "name": "Hardware problem" },
+      "temperature_alert": { "name": "Temperature alert" }
+    },
     "sensor": {
       "room_temperature": { "name": "Room temperature" },
       "fin_temperature": { "name": "Fin temperature" },
       "set_point": { "name": "Set point" },
+      "high_alert": { "name": "High temperature alert" },
+      "low_alert": { "name": "Low temperature alert" },
       "wifi_signal": { "name": "WiFi signal" },
       "hardware_status": { "name": "Hardware status" }
     }
