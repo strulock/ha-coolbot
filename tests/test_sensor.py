@@ -43,6 +43,12 @@ async def test_sensor_values(
     assert hass.states.get("sensor.walk_in_cooler_fin_temperature").state == "30.2"
     assert hass.states.get("sensor.walk_in_cooler_set_point").state == "40.0"
     assert hass.states.get("sensor.walk_in_cooler_hardware_status").state == "OK"
+    assert (
+        hass.states.get("sensor.walk_in_cooler_high_temperature_alert").state == "45.0"
+    )
+    assert (
+        hass.states.get("sensor.walk_in_cooler_low_temperature_alert").state == "33.0"
+    )
 
 
 async def test_wifi_signal_is_disabled_by_default(
@@ -116,8 +122,11 @@ async def test_stale_measurements_go_unavailable_but_settings_stay(
     assert (
         hass.states.get("sensor.walk_in_cooler_room_temperature").state == "unavailable"
     )
-    # A set point is configuration, still true while the box is offline.
+    # Settings are configuration, still true while the box is offline.
     assert hass.states.get("sensor.walk_in_cooler_set_point").state == "40.0"
+    assert (
+        hass.states.get("sensor.walk_in_cooler_high_temperature_alert").state == "45.0"
+    )
 
 
 async def test_entities_survive_a_device_missing_from_one_refresh(

@@ -70,6 +70,15 @@ class TestTranslations(unittest.TestCase):
                 self.assertIn(description.translation_key, named)
                 self.assertIn("name", named[description.translation_key])
 
+    def test_every_binary_sensor_has_a_name(self) -> None:
+        from custom_components.coolbot.binary_sensor import BINARY_SENSORS
+
+        named = self.strings["entity"]["binary_sensor"]
+        for description in BINARY_SENSORS:
+            with self.subTest(binary_sensor=description.key):
+                self.assertIn(description.translation_key, named)
+                self.assertIn("name", named[description.translation_key])
+
     def test_every_config_error_is_reachable(self) -> None:
         """Each declared error string should be one the flow can actually return."""
         from custom_components.coolbot import config_flow
@@ -152,12 +161,13 @@ class TestSensors(unittest.TestCase):
 
 
 class TestReadOnly(unittest.TestCase):
-    def test_only_the_sensor_platform_is_loaded(self) -> None:
+    def test_only_read_only_platforms_are_loaded(self) -> None:
+        """Sensors and binary sensors have no way to send anything back."""
         from homeassistant.const import Platform
 
         from custom_components.coolbot import PLATFORMS
 
-        self.assertEqual(PLATFORMS, [Platform.SENSOR])
+        self.assertEqual(set(PLATFORMS), {Platform.BINARY_SENSOR, Platform.SENSOR})
 
     def test_no_write_entry_points_anywhere(self) -> None:
         """A read-only integration must expose no way to change the cooler."""
@@ -253,10 +263,12 @@ class TestImports(unittest.TestCase):
 
         for name in (
             "__init__",
+            "binary_sensor",
             "config_flow",
             "const",
             "coordinator",
             "diagnostics",
+            "entity",
             "sensor",
         ):
             with self.subTest(module=name):

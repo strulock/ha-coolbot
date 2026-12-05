@@ -39,6 +39,8 @@ def make_device(
         "available": True,
         "hardware_status": "OK",
         "set_point_f": 40.0,
+        "notify_high_f": 45.0,
+        "notify_low_f": 33.0,
         "room_temp_f": 38.5,
         "fins_temp_f": 30.2,
         "wifi_dbm": -55.0,

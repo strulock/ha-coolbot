@@ -2,7 +2,8 @@
 
 Brings a [CoolBot Pro](https://www.storeitcold.com/) walk-in cooler controller into
 Home Assistant. Enter your CoolBot app credentials and each cooler on the account
-appears as a device with temperature, set point, and signal sensors.
+appears as a device with temperature, set point and alert sensors, plus a
+connection sensor that shows when a cooler stops reporting.
 
 **Read-only.** This integration cannot change your set point or any other
 setting. There is no code path that writes to a device.
@@ -11,13 +12,23 @@ setting. There is no code path that writes to a device.
 
 One device per CoolBot, each with:
 
-| Entity | Notes |
-| --- | --- |
-| Room temperature | full precision, e.g. `57.2 °F` where the app shows `57` |
-| Fin temperature | evaporator fin probe |
-| Set point | the configured target |
-| WiFi signal | dBm; diagnostic, disabled by default |
-| Hardware status | the CoolBot's own health string, normally `OK` |
+| Entity | Type | Notes |
+| --- | --- | --- |
+| Room temperature | sensor | full precision, e.g. `57.2 °F` where the app shows `57` |
+| Fin temperature | sensor | evaporator fin probe |
+| Set point | sensor | the configured target |
+| High temperature alert | sensor | the high alert threshold set in the CoolBot app |
+| Low temperature alert | sensor | the low alert threshold set in the CoolBot app |
+| Temperature alert | binary sensor | on while the room is above the high or below the low alert threshold |
+| Connected | binary sensor | on while the cooler is sending live readings; diagnostic |
+| Hardware problem | binary sensor | on when the hardware status is anything other than `OK`; diagnostic |
+| WiFi signal | sensor | dBm; diagnostic, disabled by default |
+| Hardware status | sensor | the CoolBot's own health string, normally `OK` |
+
+The alert thresholds are the ones you set in the CoolBot app, read from the
+device. Temperature alert compares each reading against them as it arrives; it
+has no delay of its own, so add a `for:` to an automation that should ignore
+a brief spike, such as a door left open.
 
 Temperatures are reported in Fahrenheit, which is what the hardware sends. Home
 Assistant converts to your preferred unit automatically — the F/C toggle in the
@@ -68,30 +79,48 @@ deleted, and nothing on the CoolBot account is ever modified.
 If a cooler is removed from your CoolBot account, its device can be deleted
 from the device page in Home Assistant once it stops being reported.
 
-## Example automation
+## Example automations
 
-Alert when the cooler drifts too warm — useful because the CoolBot app only
-notifies while it has a connection to the box:
+Alert when the cooler has been outside the thresholds set in the CoolBot app
+for 15 minutes:
 
 ```yaml
 automation:
-  - alias: "Walk-in cooler too warm"
+  - alias: "Walk-in cooler out of range"
     triggers:
-      - trigger: numeric_state
-        entity_id: sensor.walk_in_cooler_room_temperature
-        above: 45
+      - trigger: state
+        entity_id: binary_sensor.walk_in_cooler_temperature_alert
+        to: "on"
         for: "00:15:00"
     actions:
       - action: notify.mobile_app_your_phone
         data:
           message: >
-            The walk-in cooler has been above 45°F for 15 minutes
+            The walk-in cooler has been out of range for 15 minutes
             ({{ states('sensor.walk_in_cooler_room_temperature') }}°F).
 ```
 
-A second one worth having: alert on `sensor.walk_in_cooler_room_temperature`
-becoming `unavailable` for more than a few minutes, which is how a dead WiFi
-link or unplugged CoolBot shows up.
+Alert when a cooler stops reporting, which is how a dead WiFi link or an
+unplugged CoolBot shows up. This is worth having alongside the app's own
+notifications, which only work while the app can reach the box:
+
+```yaml
+automation:
+  - alias: "Walk-in cooler stopped reporting"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.walk_in_cooler_connected
+        to: "off"
+        for: "00:10:00"
+    actions:
+      - action: notify.mobile_app_your_phone
+        data:
+          message: "The walk-in cooler has not reported for 10 minutes."
+```
+
+Both trigger on a change *to* `on` or `off`, so neither fires while Home
+Assistant cannot reach the CoolBot service at all; that shows up as the
+entities becoming `unavailable`.
 
 ## How it works
 
