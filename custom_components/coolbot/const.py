@@ -7,6 +7,12 @@ DOMAIN: Final = "coolbot"
 
 MANUFACTURER: Final = "Store It Cold"
 
+#: Repair issue raised when the service stops understanding this integration.
+ISSUE_PROTOCOL_CHANGED: Final = "protocol_changed"
+
+#: Where a fix for a protocol change would be published.
+RELEASES_URL: Final = "https://github.com/strulock/ha-coolbot/releases"
+
 #: A device that has not pushed within this window is treated as unavailable,
 #: regardless of what the account profile's status field claims.
 STALE_AFTER_SECONDS: Final = 120

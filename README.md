@@ -135,7 +135,11 @@ dropped), and every 15 minutes the account is re-read so coolers added or
 removed in the app are picked up.
 
 Because the protocol is undocumented, it can change without warning. The
-integration fails loudly rather than reporting wrong numbers if that happens.
+integration fails loudly rather than reporting wrong numbers if that happens:
+the entities go unavailable and Home Assistant shows a repair, **The CoolBot
+service has changed**, asking you to check for an update. It does not ask for
+your password again, since the password is not the problem. The repair clears
+itself once the service is understood again.
 
 ## Two behaviours worth knowing
 

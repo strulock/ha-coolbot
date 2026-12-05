@@ -94,10 +94,11 @@ rules:
   icon-translations: done
   reconfiguration-flow: done
   repair-issues:
-    status: exempt
+    status: done
     comment: >-
-      The only user-fixable failure is bad credentials, which raises a reauth
-      flow; there is nothing else a repair issue could ask the user to do.
+      A protocol change raises a repair issue telling the user to update the
+      integration, and clears it on the next successful connect. Bad
+      credentials raise a reauth flow instead.
   stale-devices:
     status: done
     comment: >-
