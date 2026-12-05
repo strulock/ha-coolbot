@@ -80,6 +80,9 @@ class CoolbotCoordinator(DataUpdateCoordinator[dict[str, CoolbotDevice]]):
         #: until a new socket has carried a live push a cooler's state is
         #: unknown rather than stale.
         self._connected_at: datetime | None = None
+        #: When each cooler last pushed a live reading. Kept here rather than
+        #: read from the client, whose timestamps start over with each socket.
+        self._last_reading_at: dict[str, datetime] = {}
 
     @override
     async def _async_setup(self) -> None:
@@ -216,6 +219,14 @@ class CoolbotCoordinator(DataUpdateCoordinator[dict[str, CoolbotDevice]]):
                     device.name,
                     f"{age:.0f}s ago" if age is not None else "unknown",
                 )
+
+    def last_reading_at(self, unique_id: str) -> datetime | None:
+        """When a cooler last pushed a live reading, across reconnects.
+
+        None until its first live push since Home Assistant started: the
+        snapshot replayed on connect carries no time of its own.
+        """
+        return self._last_reading_at.get(unique_id)
 
     def is_reporting(self, device: CoolbotDevice) -> bool:
         """Whether a cooler is sending live readings, steady across reconnects.
@@ -374,7 +385,11 @@ class CoolbotCoordinator(DataUpdateCoordinator[dict[str, CoolbotDevice]]):
                 )
                 continue
             data[device.unique_id] = device
+            if device.last_data_at is not None:
+                self._last_reading_at[device.unique_id] = device.last_data_at
 
+        for unique_id in self._last_reading_at.keys() - data.keys():
+            del self._last_reading_at[unique_id]
         self._apply_late_device_details(data)
         return data
 

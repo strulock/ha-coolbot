@@ -20,6 +20,9 @@
       },
       "low_alert": {
         "default": "mdi:thermometer-chevron-down"
+      },
+      "last_reading": {
+        "default": "mdi:clock-check-outline"
       }
     }
   }

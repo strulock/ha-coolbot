@@ -70,6 +70,11 @@ class TestTranslations(unittest.TestCase):
                 self.assertIn(description.translation_key, named)
                 self.assertIn("name", named[description.translation_key])
 
+    def test_the_last_reading_sensor_has_a_name(self) -> None:
+        from custom_components.coolbot.sensor import LAST_READING
+
+        self.assertIn("name", self.strings["entity"]["sensor"][LAST_READING.key])
+
     def test_every_binary_sensor_has_a_name(self) -> None:
         from custom_components.coolbot.binary_sensor import BINARY_SENSORS
 

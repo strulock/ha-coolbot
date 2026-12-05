@@ -59,6 +59,7 @@
       "high_alert": { "name": "High temperature alert" },
       "low_alert": { "name": "Low temperature alert" },
       "wifi_signal": { "name": "WiFi signal" },
+      "last_reading": { "name": "Last reading" },
       "hardware_status": { "name": "Hardware status" }
     }
   },

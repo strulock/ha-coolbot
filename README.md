@@ -23,6 +23,7 @@ One device per CoolBot, each with:
 | Connected | binary sensor | on while the cooler is sending live readings; diagnostic |
 | Hardware problem | binary sensor | on when the hardware status is anything other than `OK`; diagnostic |
 | WiFi signal | sensor | dBm; diagnostic, disabled by default |
+| Last reading | sensor | when the cooler last sent a live reading; diagnostic, disabled by default |
 | Hardware status | sensor | the CoolBot's own health string, normally `OK` |
 
 The alert thresholds are the ones you set in the CoolBot app, read from the

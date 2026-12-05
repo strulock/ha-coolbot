@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -123,7 +124,8 @@ async def async_setup_entry(
         entry,
         async_add_entities,
         lambda coordinator, device: (
-            CoolbotSensor(coordinator, device, description) for description in SENSORS
+            *(CoolbotSensor(coordinator, device, d) for d in SENSORS),
+            CoolbotLastReadingSensor(coordinator, device),
         ),
     )
 
@@ -162,3 +164,41 @@ class CoolbotSensor(CoolbotEntity, SensorEntity):
         if device is None:
             return None
         return self.entity_description.value_fn(device)
+
+
+LAST_READING = SensorEntityDescription(
+    key="last_reading",
+    translation_key="last_reading",
+    device_class=SensorDeviceClass.TIMESTAMP,
+    entity_category=EntityCategory.DIAGNOSTIC,
+    entity_registry_enabled_default=False,
+)
+
+
+class CoolbotLastReadingSensor(CoolbotEntity, SensorEntity):
+    """When a CoolBot last pushed a live reading.
+
+    Most useful exactly when the readings stop, so unlike them it stays
+    available while the cooler is silent.
+    """
+
+    entity_description = LAST_READING
+
+    def __init__(self, coordinator: CoolbotCoordinator, device: CoolbotDevice) -> None:
+        """Initialize the sensor from a device snapshot."""
+        super().__init__(coordinator, device, LAST_READING.key)
+
+    @property
+    def available(self) -> bool:
+        """Whether the cooler is still on the account and the service reachable."""
+        device = self._device
+        return (
+            self.coordinator.last_update_success
+            and device is not None
+            and device.is_provisioned
+        )
+
+    @property
+    def native_value(self) -> datetime | None:
+        """Return when the last live reading arrived."""
+        return self.coordinator.last_reading_at(self._device_id)
