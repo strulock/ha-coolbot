@@ -11,10 +11,17 @@ fail_under = 95
 show_missing = true
 
 [tool.mypy]
-python_version = "3.13"
+python_version = "3.14"
 strict = true
 files = ["custom_components/coolbot"]
 
-[[tool.mypy.overrides]]
-module = ["voluptuous.*"]
-ignore_missing_imports = true
+[tool.ruff]
+target-version = "py314"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "BLE", "SIM", "RUF"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["custom_components"]

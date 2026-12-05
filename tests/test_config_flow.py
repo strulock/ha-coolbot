@@ -8,10 +8,10 @@ import pytest
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from pycoolbot import CoolbotAuthError, CoolbotError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.coolbot.const import DOMAIN
-from pycoolbot import CoolbotAuthError, CoolbotError
 
 from .conftest import TEST_EMAIL, TEST_PASSWORD, make_device
 
@@ -48,7 +48,8 @@ async def test_user_flow_strips_and_lowercases_identity(
 ) -> None:
     result = await _start_user_flow(hass)
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"email": f"  {TEST_EMAIL.upper()} ", "password": TEST_PASSWORD}
+        result["flow_id"],
+        {"email": f"  {TEST_EMAIL.upper()} ", "password": TEST_PASSWORD},
     )
 
     assert result["type"] is FlowResultType.CREATE_ENTRY

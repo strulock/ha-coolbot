@@ -6,21 +6,26 @@ import logging
 from collections.abc import Mapping
 from typing import Any
 
-import voluptuous as vol
+import probatio
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from pycoolbot import CoolbotAuthError, CoolbotClient, CoolbotError
 
 from .const import DOMAIN
-from pycoolbot import CoolbotAuthError, CoolbotClient, CoolbotError
 
 _LOGGER = logging.getLogger(__name__)
 
-STEP_USER_SCHEMA = vol.Schema(
+STEP_USER_SCHEMA = probatio.Schema(
     {
-        vol.Required(CONF_EMAIL): str,
-        vol.Required(CONF_PASSWORD): str,
+        probatio.Required(CONF_EMAIL): str,
+        # Secret keeps the password out of validation error output.
+        probatio.Required(probatio.Secret(CONF_PASSWORD)): str,
     }
+)
+
+STEP_REAUTH_SCHEMA = probatio.Schema(
+    {probatio.Required(probatio.Secret(CONF_PASSWORD)): str}
 )
 
 
@@ -45,7 +50,7 @@ class CoolbotConfigFlow(ConfigFlow, domain=DOMAIN):
             return "invalid_auth"
         except CoolbotError:
             return "cannot_connect"
-        except Exception:  # noqa: BLE001 - surface as a generic error, but log it
+        except Exception:  # surface as a generic error, but log it
             _LOGGER.exception("unexpected error validating CoolBot credentials")
             return "unknown"
         else:
@@ -128,7 +133,9 @@ class CoolbotConfigFlow(ConfigFlow, domain=DOMAIN):
         assert self._reauth_email is not None
 
         if user_input is not None:
-            error = await self._async_validate(self._reauth_email, user_input[CONF_PASSWORD])
+            error = await self._async_validate(
+                self._reauth_email, user_input[CONF_PASSWORD]
+            )
             if error is None:
                 return self.async_update_reload_and_abort(
                     self._get_reauth_entry(),
@@ -138,7 +145,7 @@ class CoolbotConfigFlow(ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="reauth_confirm",
-            data_schema=vol.Schema({vol.Required(CONF_PASSWORD): str}),
+            data_schema=STEP_REAUTH_SCHEMA,
             description_placeholders={"email": self._reauth_email},
             errors=errors,
         )

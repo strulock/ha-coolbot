@@ -76,13 +76,13 @@ notifies while it has a connection to the box:
 ```yaml
 automation:
   - alias: "Walk-in cooler too warm"
-    trigger:
-      - platform: numeric_state
+    triggers:
+      - trigger: numeric_state
         entity_id: sensor.walk_in_cooler_room_temperature
         above: 45
         for: "00:15:00"
-    action:
-      - service: notify.mobile_app_your_phone
+    actions:
+      - action: notify.mobile_app_your_phone
         data:
           message: >
             The walk-in cooler has been above 45°F for 15 minutes
@@ -155,9 +155,6 @@ Known limits:
   exercised against real accounts with extra devices added and removed, but never
   against two physically connected CoolBots. If you run more than one, reports are
   welcome.
-- **The config flow has no automated test.** It is verified by use rather than by
-  `pytest-homeassistant-custom-component`, which is what Home Assistant core would
-  require.
 - **The protocol is undocumented and could change without notice.** CI runs weekly
   so a Home Assistant release that breaks this surfaces here first, but a change on
   the vendor's side would not.

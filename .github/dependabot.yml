@@ -1,0 +1,16 @@
+version: 2
+updates:
+  # Test requirements, including pytest-homeassistant-custom-component: each
+  # bump is a new Home Assistant release, so CI runs against it before users do.
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      dev-tools:
+        patterns: ["mypy", "ruff"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

@@ -1,3 +1,6 @@
-pytest-homeassistant-custom-component
-pycoolbot==0.1.1
-mypy
+# Pinned so CI is reproducible; Dependabot opens a PR for each new release,
+# which is how a Home Assistant release that breaks the integration surfaces.
+# pycoolbot is installed from manifest.json in CI, so it is not repeated here.
+pytest-homeassistant-custom-component==0.13.375
+mypy==2.4.1
+ruff==0.17.6
