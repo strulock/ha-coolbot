@@ -99,7 +99,10 @@ The CoolBot app is an Ionic front end over Blynk. There is no documented REST
 API; the app opens a WebSocket and exchanges binary Blynk frames. This
 integration speaks that protocol directly, holding one connection open per
 account and receiving temperature pushes every 12–15 seconds. It does not poll
-the service.
+the service: each reading reaches Home Assistant the moment it arrives. Every 30
+seconds the connection is pinged to keep it alive (and reopened if it has
+dropped), and every 15 minutes the account is re-read so coolers added or
+removed in the app are picked up.
 
 Because the protocol is undocumented, it can change without warning. The
 integration fails loudly rather than reporting wrong numbers if that happens.
@@ -109,8 +112,11 @@ integration fails loudly rather than reporting wrong numbers if that happens.
 **Entities go unavailable when readings go stale.** If a CoolBot loses WiFi, the
 cloud keeps serving its last known temperature, so a stale value looks current.
 Rather than charting a temperature that has quietly stopped moving, sensors mark
-themselves unavailable after two minutes without a push. Set point is exempt,
-since a configured target stays meaningful while the cooler is offline.
+themselves unavailable after two minutes without a push. The same goes for the
+first moments after Home Assistant starts: the cloud replays a cached snapshot
+on connect that can be minutes old, so measurements stay unavailable until the
+first live push. Set point is exempt from both, since a configured target stays
+meaningful while the cooler is offline.
 
 **Availability follows live data, not the account's status flag.** The account
 profile reports a device status, but it is a snapshot taken at login, and a
