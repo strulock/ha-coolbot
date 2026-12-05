@@ -235,10 +235,15 @@ class TestFreshness(unittest.TestCase):
         device = self._device(is_provisioned=False, last_data_at=datetime.now(UTC))
         self.assertFalse(device_is_fresh(device))
 
-    def test_falls_back_to_account_status_before_any_push(self) -> None:
+    def test_nothing_is_fresh_before_a_live_push(self) -> None:
+        """The snapshot replayed on connect can be minutes old.
+
+        The account's own status flag is no better: it is a snapshot taken at
+        login, so it cannot vouch for readings either.
+        """
         from custom_components.coolbot.coordinator import device_is_fresh
 
-        self.assertTrue(device_is_fresh(self._device(available=True)))
+        self.assertFalse(device_is_fresh(self._device(available=True)))
         self.assertFalse(device_is_fresh(self._device(available=False)))
 
 

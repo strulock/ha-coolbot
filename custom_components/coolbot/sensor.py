@@ -22,12 +22,17 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from pycoolbot import CoolbotDevice
 
 from .const import DOMAIN, MANUFACTURER
-from .coordinator import CoolbotConfigEntry, CoolbotCoordinator, device_is_fresh
+from .coordinator import (
+    CoolbotConfigEntry,
+    CoolbotCoordinator,
+    device_is_fresh,
+    device_model,
+)
 
 # Everything is served from the coordinator's already-received state, so there is
 # no I/O to throttle.
@@ -98,12 +103,12 @@ SENSORS: tuple[CoolbotSensorDescription, ...] = (
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: CoolbotConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Create one set of sensors per real CoolBot on the account.
 
-    Also watches every refresh for coolers added to the account later, so a new
-    CoolBot appears without a reload.
+    Also watches every update for coolers that appear later, so one added to the
+    account, or held back until its MAC replays, gets sensors without a reload.
     """
     coordinator = entry.runtime_data
     known: set[str] = set()
@@ -153,9 +158,7 @@ class CoolbotSensor(CoordinatorEntity[CoolbotCoordinator], SensorEntity):
             identifiers={(DOMAIN, device.unique_id)},
             manufacturer=MANUFACTURER,
             name=device.name,
-            model=f"CoolBot Pro {device.coolbot_hardware}"
-            if device.coolbot_hardware
-            else "CoolBot Pro",
+            model=device_model(device),
             sw_version=device.jumper_firmware,
             hw_version=device.jumper_hardware,
         )

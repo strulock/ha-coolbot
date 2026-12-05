@@ -4,10 +4,13 @@ rules:
     status: exempt
     comment: Read-only integration; no service actions are registered.
   appropriate-polling:
-    status: done
+    status: exempt
     comment: >-
-      The cloud pushes over an open socket; the 10s interval only republishes
-      already-received state to entities and doubles as the keepalive.
+      The integration does not poll. The coordinator has no update interval:
+      the library calls back over an open socket as each reading lands and the
+      new state is published then. A 30s timer keeps the socket alive and
+      re-examines staleness, which is time-based rather than message-driven,
+      but it fetches nothing.
   brands: done
   common-modules: done
   config-flow: done
@@ -54,7 +57,10 @@ rules:
   integration-owner: done
   log-when-unavailable:
     status: done
-    comment: Provided by DataUpdateCoordinator.
+    comment: >-
+      Failures are logged by DataUpdateCoordinator; recovery after a failed
+      maintenance pass or push is logged once by the coordinator's
+      async_set_updated_data override.
   parallel-updates: done
   reauthentication-flow: done
   test-coverage: done

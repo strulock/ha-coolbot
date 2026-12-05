@@ -8,6 +8,7 @@
   "integration_type": "hub",
   "iot_class": "cloud_push",
   "issue_tracker": "https://github.com/strulock/ha-coolbot/issues",
-  "requirements": ["pycoolbot==0.1.1"],
+  "loggers": ["pycoolbot"],
+  "requirements": ["pycoolbot==0.2.2"],
   "version": "0.3.2"
 }
