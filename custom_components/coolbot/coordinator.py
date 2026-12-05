@@ -76,6 +76,10 @@ class CoolbotCoordinator(DataUpdateCoordinator[dict[str, CoolbotDevice]]):
         #: Whether each cooler's readings were fresh when last examined, so an
         #: outage and its end are each logged once rather than on every update.
         self._reporting: dict[str, bool] = {}
+        #: When the current socket was opened. Freshness is per connection, so
+        #: until a new socket has carried a live push a cooler's state is
+        #: unknown rather than stale.
+        self._connected_at: datetime | None = None
 
     @override
     async def _async_setup(self) -> None:
@@ -138,7 +142,7 @@ class CoolbotCoordinator(DataUpdateCoordinator[dict[str, CoolbotDevice]]):
             raise CoolbotError("Unloaded while connecting")
 
         # Connecting reads the profile, so the clock starts here.
-        self._profile_read_at = dt_util.utcnow()
+        self._profile_read_at = self._connected_at = dt_util.utcnow()
         self._client = client
         self._remove_listener = client.add_listener(self._handle_push)
 
@@ -190,6 +194,10 @@ class CoolbotCoordinator(DataUpdateCoordinator[dict[str, CoolbotDevice]]):
             # Removed from the account: nothing more to say about it.
             del self._reporting[unique_id]
         for unique_id, device in data.items():
+            if self._awaiting_first_push(device):
+                # A new socket has not carried a live push yet, so its replayed
+                # snapshot says nothing about whether the cooler stopped.
+                continue
             fresh = device_is_fresh(device)
             was_fresh = self._reporting.get(unique_id)
             if was_fresh is None:
@@ -208,6 +216,19 @@ class CoolbotCoordinator(DataUpdateCoordinator[dict[str, CoolbotDevice]]):
                     device.name,
                     f"{age:.0f}s ago" if age is not None else "unknown",
                 )
+
+    def _awaiting_first_push(self, device: CoolbotDevice) -> bool:
+        """Whether a cooler's silence is too recent to call an outage.
+
+        Freshness is tracked per connection, so right after a reconnect every
+        cooler looks stale until its first live push. Only once a cooler has
+        stayed silent for the staleness window since the socket opened has it
+        really stopped.
+        """
+        if device.data_age_seconds is not None or self._connected_at is None:
+            return False
+        silent_for = (dt_util.utcnow() - self._connected_at).total_seconds()
+        return silent_for <= STALE_AFTER_SECONDS
 
     @override
     async def _async_update_data(self) -> dict[str, CoolbotDevice]:
