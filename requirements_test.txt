@@ -4,3 +4,7 @@
 pytest-homeassistant-custom-component==0.13.375
 mypy==2.4.1
 ruff==0.17.6
+# Home Assistant only asks for habluetooth>=4.0, but the test plugin patches
+# habluetooth.util.recover_adapter, which is missing in 10.0.1. Drop this pin
+# once a pytest-homeassistant-custom-component release works without it.
+habluetooth==7.3.0
