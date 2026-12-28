@@ -24,5 +24,10 @@ depends on [pycoolbot](https://github.com/strulock/pycoolbot), pinned in
       isn't proposed. Bump the manifest pin by hand with each pycoolbot release,
       or add a job that installs pycoolbot from its `main` to catch breakage
       early.
+- [ ] **Pin indirect test dependencies.** `requirements_test.txt` pins only the
+      direct ones, so CI can break with no change here: habluetooth 10.0.1 made
+      every test error from 2026-12-21 until it was pinned to 7.3.0 (PR #12).
+      Add a lock or constraints file covering the full install, and drop the
+      one-off habluetooth pin once the test plugin works without it.
 - [ ] **Releases.** If HACS users install from GitHub releases, cut them only
       from a commit with green checks (the ruleset makes `main` that commit).
